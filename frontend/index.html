@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Análisis de Incidentes Viales — CDMX</title>
+
+  <!-- Bootstrap 5 CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <!-- Leaflet (mapa de centroides) -->
+  <link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet" />
+
+  <!-- Estilos propios (?v= evita que el navegador use versión cacheada) -->
+  <link href="/static/styles.css?v=2" rel="stylesheet" />
+</head>
+<body>
+
+<!-- ── LOADER ── -->
+<div class="loader-overlay" id="loader">
+  <div class="spinner-border text-primary mb-3" style="width:3rem;height:3rem;" role="status"></div>
+  <p class="text-muted mb-0" id="loader-msg">Cargando resultados…</p>
+</div>
+
+<!-- ── NAVBAR ── -->
+<nav class="navbar navbar-expand-lg sticky-top px-4">
+  <span class="navbar-brand">
+    <i class="bi bi-shield-exclamation me-2"></i>CDMX Vial — Análisis K-Means
+  </span>
+  <span class="ms-auto text-muted" style="font-size:12px;">
+    IPN · Licenciatura en Ciencia de Datos · UT III Práctica 9
+  </span>
+</nav>
+
+<!-- ── MAIN ── -->
+<div class="container-fluid px-4 py-3">
+
+  <!-- ERRORES -->
+  <div id="alert-container"></div>
+
+  <!-- CLIMA -->
+  <div class="clima-bar d-flex align-items-center gap-4 mb-3 flex-wrap" id="clima-bar">
+    <div>
+      <div style="font-size:11px;opacity:.7;text-transform:uppercase;letter-spacing:.06em;">
+        <i class="bi bi-cloud-sun me-1"></i>Clima actual CDMX (CONAGUA SMN)
+      </div>
+      <div id="clima-content" style="font-size:14px;margin-top:4px;">Cargando…</div>
+    </div>
+  </div>
+
+  <!-- STAT PILLS -->
+  <div class="row g-3 mb-3" id="stats-row">
+    <div class="col-6 col-md-3">
+      <div class="stat-pill">
+        <div class="stat-label"><i class="bi bi-database me-1"></i>Total procesados</div>
+        <div class="stat-value text-danger" id="st-total">—</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-pill">
+        <div class="stat-label"><i class="bi bi-hexagon me-1"></i>Clústeres</div>
+        <div class="stat-value text-warning" id="st-clusters">—</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-pill">
+        <div class="stat-label"><i class="bi bi-graph-up me-1"></i>Silhouette Score</div>
+        <div class="stat-value text-info" id="st-sil">—</div>
+        <div style="font-size:11px;color:var(--text-muted);">calidad del clustering</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-pill">
+        <div class="stat-label"><i class="bi bi-clock me-1"></i>Última ejecución</div>
+        <div class="stat-value" id="st-fecha" style="font-size:14px;margin-top:8px;">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CENTROIDES -->
+  <div class="row g-3 mb-3" id="centroides-row">
+    <!-- generado por JS -->
+  </div>
+
+  <!-- MAPA + TABLA -->
+  <div class="row g-3">
+    <!-- Mapa de centroides -->
+    <div class="col-md-5">
+      <div class="card-dark p-0 overflow-hidden">
+        <div class="card-header px-3 py-2">
+          <i class="bi bi-map me-1"></i>Mapa de zonas de riesgo (centroides K-Means)
+        </div>
+        <div id="map"></div>
+      </div>
+    </div>
+
+    <!-- Tabla de incidentes clusterizados -->
+    <div class="col-md-7">
+      <div class="card-dark h-100">
+        <div class="card-header px-3 py-2">
+          <i class="bi bi-table me-1"></i>Muestra de incidentes clusterizados
+          <span class="badge bg-secondary ms-2" id="badge-muestra">—</span>
+        </div>
+        <div class="card-body p-0" style="overflow-x:auto;max-height:340px;overflow-y:auto;">
+          <table class="table table-dark table-hover table-sm mb-0 align-middle" id="tabla-incidentes">
+            <thead class="sticky-top">
+              <tr>
+                <th>Zona riesgo</th>
+                <th>Alcaldía</th>
+                <th>Incidente</th>
+                <th>Hora</th>
+                <th>Temp.</th>
+                <th>Lluvia</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-incidentes">
+              <tr><td colspan="6" class="text-center text-muted py-3">Cargando…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTONES DE ACCIÓN -->
+  <div class="mt-3 d-flex gap-2 flex-wrap align-items-center">
+    <button class="btn btn-outline-danger btn-sm" onclick="ejecutarETL()">
+      <i class="bi bi-arrow-repeat me-1"></i>Ejecutar ETL
+    </button>
+
+    <!-- Selector de número de clústeres (2-8) -->
+    <div class="d-flex align-items-center gap-2 ms-2">
+      <label for="num-clusters" class="text-muted mb-0" style="font-size:12px;">
+        <i class="bi bi-diagram-3 me-1"></i>Clústeres
+      </label>
+      <input type="range" class="form-range" id="num-clusters" min="2" max="8" step="1"
+             value="3" style="width:130px;" oninput="document.getElementById('num-clusters-val').textContent=this.value" />
+      <span class="badge bg-warning text-dark" id="num-clusters-val">3</span>
+    </div>
+
+    <button class="btn btn-outline-warning btn-sm" onclick="entrenarModelo()">
+      <i class="bi bi-cpu me-1"></i>Re-entrenar modelo
+    </button>
+    <button class="btn btn-outline-info btn-sm" onclick="cargarResultados()">
+      <i class="bi bi-arrow-clockwise me-1"></i>Actualizar resultados
+    </button>
+  </div>
+
+  <!-- ── PREDICCIÓN POR ALCALDÍA + VISTA GENERAL ── -->
+  <div class="row g-3 mt-1">
+
+    <!-- Predicción por alcaldía -->
+    <div class="col-md-7">
+      <div class="card-dark h-100">
+        <div class="card-header px-3 py-2">
+          <i class="bi bi-geo-alt me-1"></i>Predicción de riesgo por alcaldía
+        </div>
+        <div class="card-body">
+          <div class="d-flex gap-2 flex-wrap align-items-end mb-3">
+            <div class="flex-grow-1">
+              <label for="sel-alcaldia" class="stat-label d-block mb-1">Tu alcaldía</label>
+              <select id="sel-alcaldia" class="form-select form-select-sm bg-dark text-light border-secondary">
+                <option value="">Cargando alcaldías…</option>
+              </select>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="predecirAlcaldia()">
+              <i class="bi bi-activity me-1"></i>Calcular probabilidad
+            </button>
+          </div>
+          <div id="prediccion-resultado">
+            <p class="text-muted mb-0" style="font-size:13px;">
+              Selecciona tu alcaldía para estimar la probabilidad de un incidente
+              según el clima actual y el historial, con el ranking de incidentes.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Vista general: Top 3 incidentes CDMX -->
+    <div class="col-md-5">
+      <div class="card-dark h-100">
+        <div class="card-header px-3 py-2 d-flex justify-content-between align-items-center">
+          <span><i class="bi bi-trophy me-1"></i>Vista general — Top incidentes CDMX</span>
+          <button class="btn btn-outline-light btn-sm py-0 px-2" onclick="cargarTopIncidentes()" title="Actualizar">
+            <i class="bi bi-arrow-clockwise"></i>
+          </button>
+        </div>
+        <div class="card-body">
+          <ol id="top-incidentes" class="mb-0 ps-3" style="font-size:14px;">
+            <li class="text-muted">Cargando…</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div><!-- /container -->
+
+<!-- ── SCRIPTS ── -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/static/app.js?v=2"></script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+:root {
+  --bg-dark:   #0d1117;
+  --bg-card:   #161b22;
+  --border:    #30363d;
+  --red:       #e53935;
+  --amber:     #fb8c00;
+  --green:     #43a047;
+  --blue:      #1976d2;
+  --text-muted:#8b949e;
+}
+
+body          { background: var(--bg-dark); color: #e6edf3; font-family: "Segoe UI", system-ui, sans-serif; }
+.navbar       { background: var(--bg-card); border-bottom: 1px solid var(--border); }
+.navbar-brand { color: var(--red) !important; font-weight: 700; letter-spacing: .4px; }
+
+.card-dark {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.card-dark .card-header {
+  background: transparent;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+/* ── Stat pills ── */
+.stat-pill {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: .9rem 1.2rem;
+}
+.stat-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; }
+.stat-value { font-size: 24px; font-weight: 700; margin-top: 2px; }
+
+/* ── Zona de riesgo badges ── */
+.badge-alto   { background: rgba(229,57,53,.2);   color: #ef5350; border: 1px solid #e53935; }
+.badge-medio  { background: rgba(251,140,0,.18);  color: #ffa726; border: 1px solid #fb8c00; }
+.badge-bajo   { background: rgba(67,160,71,.18);  color: #66bb6a; border: 1px solid #43a047; }
+
+/* ── Tabla ── */
+.table-dark { --bs-table-bg: transparent; --bs-table-border-color: var(--border); font-size: 13px; }
+.table-dark th { color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+
+/* ── Centroide cards ── */
+.centroid-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem;
+  transition: border-color .2s;
+}
+.centroid-card:hover { border-color: #58a6ff; }
+.centroid-number { font-size: 32px; font-weight: 700; }
+
+/* ── Mapa ── */
+#map { height: 340px; border-radius: 10px; }
+
+/* ── Loader ── */
+.loader-overlay {
+  position: fixed; inset: 0;
+  background: rgba(13,17,23,.88);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  z-index: 9999;
+}
+.loader-overlay.hidden { display: none; }
+
+/* ── Clima bar ── */
+.clima-bar {
+  background: linear-gradient(135deg, #1565c0, #0d47a1);
+  border-radius: 10px;
+  padding: .8rem 1.2rem;
+}

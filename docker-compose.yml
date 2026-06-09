@@ -1,0 +1,35 @@
+
+
+# ── Servicios del sistema ────────────────────────────────────────────────────
+services:
+
+  # ── 1. Base de datos MongoDB ───────────────────────────────────────────
+  mongodb:
+    image: mongo:7.0
+    container_name: cdmx_mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db   # datos persisten entre reinicios
+    environment:
+      MONGO_INITDB_DATABASE: cdmx_incidentes
+
+  # ── 2. Backend FastAPI + Uvicorn ───────────────────────────────────────
+  api:
+    build: .
+    container_name: cdmx_api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    depends_on:
+      - mongodb               # espera a que Mongo arranque primero
+    env_file:
+      - .env                  # variables de entorno desde archivo
+    volumes:
+      - ./data:/app/data      # montar carpeta con CSVs
+      - ./frontend:/app/frontend
+
+# ── Volúmenes nombrados ───────────────────────────────────────────────────────
+volumes:
+  mongo_data:
